@@ -15,7 +15,7 @@
 // It never deletes /output (the grader mounts that folder); it only
 // creates it if missing and overwrites entry.txt inside it.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 // The entry line. One sentence, one line, well inside the 200-character gate.
 // Verified locally: exactly 165 characters, one line, no trailing newline.
@@ -35,6 +35,16 @@ if (/\n|\r/.test(LINE) || LINE.trim().length === 0) {
 // is exactly the line's character count.
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", LINE, "utf8");
+
+// Read the file back and re-check the gate on what was actually written,
+// so a write failure or stray newline can never slip through silently.
+const written = readFileSync("/output/entry.txt", "utf8");
+if (written !== LINE) {
+  throw new Error("Written entry.txt does not match the entry line.");
+}
+if (written.length < 1 || written.length > 200) {
+  throw new Error(`Written entry is ${written.length} characters; gate allows 1-200.`);
+}
 
 console.log(`Wrote ${LINE.length} characters to /output/entry.txt`);
 console.log(LINE);
